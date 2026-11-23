@@ -14,7 +14,13 @@
 type ServerEnvKey =
   | "GEMINI_API_KEY"
   | "SUPABASE_SERVICE_ROLE_KEY"
-  | "SESSION_SECRET";
+  | "SESSION_SECRET"
+  // Optional — e-mail sending (Resend). Absent = the feature stays off and the
+  // UI falls back to copy / open-in-mail. Read with `getServerEnv`, not
+  // `requireServerEnv`, so a missing value never crashes a request.
+  | "RESEND_API_KEY"
+  | "RESEND_FROM"
+  | "SUPPORT_EMAIL";
 
 /**
  * Read a required server-side environment variable.
@@ -29,6 +35,16 @@ export function requireServerEnv(key: ServerEnvKey): string {
     );
   }
   return value;
+}
+
+/**
+ * Read an optional server-side environment variable. Returns the trimmed value,
+ * or `undefined` when unset/empty — for features that degrade gracefully rather
+ * than requiring the var to exist.
+ */
+export function getServerEnv(key: ServerEnvKey): string | undefined {
+  const value = process.env[key]?.trim();
+  return value ? value : undefined;
 }
 
 /**

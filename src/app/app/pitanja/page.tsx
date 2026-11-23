@@ -25,7 +25,7 @@ export default function PitanjaPage() {
         </p>
       </div>
 
-      <AskForm support={support} />
+      <AskForm support={support} sendEnabled={Boolean(process.env.RESEND_API_KEY)} />
 
       <p className="mt-auto pt-2 text-xs text-faint">
         Informativno, nije pravni savjet. Provjeri citirani izvor.

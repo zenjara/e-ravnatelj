@@ -40,7 +40,14 @@ export interface SupportContact {
   phone?: string;
 }
 
-export function AskForm({ support }: { support?: SupportContact }) {
+export function AskForm({
+  support,
+  sendEnabled = false,
+}: {
+  support?: SupportContact;
+  /** When true, the app can send the e-mail itself (Resend configured). */
+  sendEnabled?: boolean;
+}) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
@@ -48,14 +55,21 @@ export function AskForm({ support }: { support?: SupportContact }) {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   // Compose-email modal: lets the principal tailor the message (subject + body),
-  // keep or drop the AI answer, then send or copy it. More reliable than a bare
-  // mailto: link (which silently does nothing when no mail client is set up).
+  // keep or drop the AI answer, then send from the app (or copy / open-in-mail
+  // as a fallback). Sending from the app is more reliable than a bare mailto:
+  // link (which silently does nothing when no mail client is set up).
   const [modalOpen, setModalOpen] = useState(false);
   const [mailSubject, setMailSubject] = useState("");
   const [mailBody, setMailBody] = useState("");
   const [includeAnswer, setIncludeAnswer] = useState(true);
   const [msgCopied, setMsgCopied] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  // Optional reply-to the principal can type so the author can answer directly.
+  const [replyEmail, setReplyEmail] = useState("");
+  // Send lifecycle for the in-app send.
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -133,7 +147,51 @@ export function AskForm({ support }: { support?: SupportContact }) {
     setMailBody(composeBody(withAnswer));
     setMsgCopied(false);
     setEmailCopied(false);
+    setSent(false);
+    setSendError(null);
     setModalOpen(true);
+  }
+
+  /** Send the composed message from the app itself (POST /api/kontakt). */
+  async function handleSend() {
+    if (sending) return;
+    setSendError(null);
+    const subject = mailSubject.trim();
+    const body = mailBody.trim();
+    if (!subject || !body) {
+      setSendError("Predmet i poruka su obavezni.");
+      return;
+    }
+    const replyTo = replyEmail.trim();
+    if (replyTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo)) {
+      setSendError("Unesite ispravnu e-mail adresu za odgovor (ili polje ostavite prazno).");
+      return;
+    }
+
+    setSending(true);
+    try {
+      const res = await fetch("/api/kontakt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject, body, replyTo: replyTo || undefined }),
+      });
+      if (res.ok) {
+        setSent(true);
+        setTimeout(() => setModalOpen(false), 1600);
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      setSendError(
+        data?.error ??
+          "Slanje nije uspjelo. Kopirajte poruku ili je otvorite u svom mailu.",
+      );
+    } catch {
+      setSendError(
+        "Slanje nije uspjelo. Kopirajte poruku ili je otvorite u svom mailu.",
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   /** Toggle the AI answer in/out — rebuilds the body (replaces manual edits). */
@@ -343,6 +401,24 @@ export function AskForm({ support }: { support?: SupportContact }) {
               </button>
             </div>
 
+            {/* Reply-to (only relevant for in-app send) */}
+            {sendEnabled ? (
+              <label className="mt-3 block text-xs font-medium text-muted">
+                Vaš e-mail (za odgovor) — neobavezno
+                <input
+                  type="email"
+                  value={replyEmail}
+                  onChange={(e) => setReplyEmail(e.target.value)}
+                  placeholder="npr. ravnatelj@os-primjer.hr"
+                  autoComplete="email"
+                  className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/10"
+                />
+                <span className="mt-1 block text-[0.7rem] text-faint">
+                  Ako ga unesete, autor može odgovoriti izravno na vašu adresu.
+                </span>
+              </label>
+            ) : null}
+
             {/* Subject */}
             <label className="mt-3 block text-xs font-medium text-muted">
               Predmet
@@ -381,24 +457,59 @@ export function AskForm({ support }: { support?: SupportContact }) {
 
             {/* Actions */}
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <a
-                href={modalMailto}
-                onClick={() => setModalOpen(false)}
-                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
-              >
-                ✉️ Otvori u mailu
-              </a>
-              <button
-                type="button"
-                onClick={() => copyText(`${mailSubject}\n\n${mailBody}`, "msg")}
-                className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-bg-tint"
-              >
-                {msgCopied ? "✓ Kopirano" : "Kopiraj poruku"}
-              </button>
-              <span className="basis-full text-xs text-faint">
-                Ako se „Otvori u mailu” ne otvori, kopirajte poruku i e-mail adresu pa
-                zalijepite u svoj mail (Gmail, Outlook…).
-              </span>
+              {sendEnabled ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    disabled={sending || sent}
+                    className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    {sent ? "✓ Poslano" : sending ? "Šaljem…" : "📤 Pošalji iz aplikacije"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => copyText(`${mailSubject}\n\n${mailBody}`, "msg")}
+                    className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-bg-tint"
+                  >
+                    {msgCopied ? "✓ Kopirano" : "Kopiraj poruku"}
+                  </button>
+                  {sendError ? (
+                    <span role="alert" className="basis-full text-xs text-bad">
+                      {sendError}
+                    </span>
+                  ) : (
+                    <span className="basis-full text-xs text-faint">
+                      Poruka se šalje izravno autoru iz aplikacije. Možete je i{" "}
+                      <a href={modalMailto} className="underline underline-offset-2 hover:text-ink">
+                        otvoriti u svom mailu
+                      </a>
+                      .
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <a
+                    href={modalMailto}
+                    onClick={() => setModalOpen(false)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
+                  >
+                    ✉️ Otvori u mailu
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => copyText(`${mailSubject}\n\n${mailBody}`, "msg")}
+                    className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-bg-tint"
+                  >
+                    {msgCopied ? "✓ Kopirano" : "Kopiraj poruku"}
+                  </button>
+                  <span className="basis-full text-xs text-faint">
+                    Ako se „Otvori u mailu” ne otvori, kopirajte poruku i e-mail adresu pa
+                    zalijepite u svoj mail (Gmail, Outlook…).
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
