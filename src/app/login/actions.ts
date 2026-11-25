@@ -34,6 +34,10 @@ export async function login(
     error: "Pogrešno korisničko ime ili lozinka.",
   };
 
+  // Where to land after a successful login. First-time principals go to the
+  // onboarding guide (with the one-time welcome); everyone else to the app.
+  let target = "/app";
+
   try {
     const supabase = getSupabaseAdmin();
     const { data: user, error } = await supabase
@@ -47,17 +51,32 @@ export async function login(
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return invalid;
 
+    const role = user.role ?? "principal";
     await createSession({
       uid: user.id,
       usr: user.username,
       school: user.school_name ?? "",
-      role: user.role ?? "principal",
+      role,
     });
+
+    // First-login detection — principals only, and fully fail-safe: if the
+    // column doesn't exist yet (migration 0015 not applied) the query errors
+    // and we simply fall back to "/app", never blocking login.
+    if (role !== "admin") {
+      const { data: flags } = await supabase
+        .from("users")
+        .select("onboarding_seen_at")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (flags && flags.onboarding_seen_at == null) {
+        target = "/app/pocetak?welcome=1";
+      }
+    }
   } catch (e) {
     console.error("login error:", e);
     return { error: "Došlo je do greške. Pokušajte ponovno." };
   }
 
   // Must be outside the try/catch: redirect() works by throwing internally.
-  redirect("/app");
+  redirect(target);
 }

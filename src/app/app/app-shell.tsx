@@ -12,12 +12,14 @@ import { FeedbackWidget } from "./feedback-widget";
 export function AppShell({
   school,
   isAdmin,
+  onboarding,
   laws,
   logout,
   children,
 }: {
   school: string | null;
   isAdmin: boolean;
+  onboarding: { completed: number; total: number; allDone: boolean } | null;
   laws: { slug: string; title: string; kind: string }[];
   logout: React.ReactNode;
   children: React.ReactNode;
@@ -47,7 +49,7 @@ export function AppShell({
           className="flex-1 overflow-y-auto px-3 pb-3"
           onClick={() => setOpen(false)}
         >
-          <LawNav laws={laws} isAdmin={isAdmin} />
+          <LawNav laws={laws} isAdmin={isAdmin} onboarding={onboarding} />
         </div>
 
         <div className="border-t border-line p-3">{logout}</div>

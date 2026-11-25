@@ -1,5 +1,6 @@
 import { requireSession } from "@/lib/session";
 import { listLaws } from "@/lib/laws";
+import { getOnboardingProgress } from "@/lib/onboarding";
 import { logout } from "../actions";
 import { AppShell } from "./app-shell";
 
@@ -13,12 +14,19 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   const session = await requireSession();
+  const isAdmin = session.role === "admin";
   const laws = await listLaws();
+  // Onboarding progress drives the "Počnite ovdje" nav badge — principals only
+  // (the admin/owner doesn't onboard). Fail-safe: never block the app chrome.
+  const onboarding = isAdmin
+    ? null
+    : await getOnboardingProgress().catch(() => null);
 
   return (
     <AppShell
       school={session.school || null}
-      isAdmin={session.role === "admin"}
+      isAdmin={isAdmin}
+      onboarding={onboarding}
       laws={laws.map(({ slug, title, kind }) => ({ slug, title, kind }))}
       logout={
         <form action={logout}>

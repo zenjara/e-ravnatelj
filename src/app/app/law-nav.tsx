@@ -137,9 +137,11 @@ function DocumentsSection({
 export function LawNav({
   laws,
   isAdmin,
+  onboarding,
 }: {
   laws: Law[];
   isAdmin: boolean;
+  onboarding?: { completed: number; total: number; allDone: boolean } | null;
 }) {
   const pathname = usePathname();
 
@@ -173,8 +175,35 @@ export function LawNav({
     ? pathname.slice(prefix.length)
     : null;
 
+  const onPocetak = pathname === "/app/pocetak";
+
   return (
     <nav className="flex flex-col gap-0.5">
+      {/* Highlighted onboarding entry — principals only. Stays visible after
+          completion (subtler) so the checklist can be reopened anytime. */}
+      {!isAdmin && onboarding ? (
+        <Link
+          href="/app/pocetak"
+          className={`mb-1.5 flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[0.9rem] font-medium transition-colors ${
+            onPocetak
+              ? "border-gold/45 bg-gold-weak text-gold"
+              : onboarding.allDone
+                ? "border-line text-ink/75 hover:bg-bg-tint hover:text-ink"
+                : "border-gold/35 bg-gold-weak/50 text-ink hover:bg-gold-weak"
+          }`}
+        >
+          <span aria-hidden className="text-base leading-none">🚀</span>
+          <span className="flex-1 truncate">Počnite ovdje</span>
+          {onboarding.allDone ? (
+            <span aria-hidden className="text-good" title="Sve spremno">✓</span>
+          ) : (
+            <span className="rounded-full bg-gold px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-white">
+              {onboarding.completed}/{onboarding.total}
+            </span>
+          )}
+        </Link>
+      ) : null}
+
       <Link href="/app" className={cls(pathname === "/app")}>
         <span aria-hidden className="text-base leading-none">📅</span>
         Kalendar
