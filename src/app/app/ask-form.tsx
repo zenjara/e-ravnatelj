@@ -43,10 +43,15 @@ export interface SupportContact {
 export function AskForm({
   support,
   sendEnabled = false,
+  senderEmail,
 }: {
   support?: SupportContact;
   /** When true, the app can send the e-mail itself (Resend configured). */
   sendEnabled?: boolean;
+  /** The principal's e-mail on file (migration 0016), used to pre-fill the
+   *  reply-to so the author can answer the right person without the principal
+   *  typing it each time. Empty/undefined when none is stored. */
+  senderEmail?: string;
 }) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -64,8 +69,9 @@ export function AskForm({
   const [includeAnswer, setIncludeAnswer] = useState(true);
   const [msgCopied, setMsgCopied] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
-  // Optional reply-to the principal can type so the author can answer directly.
-  const [replyEmail, setReplyEmail] = useState("");
+  // Reply-to the author can answer to. Pre-filled from the principal's e-mail on
+  // file (senderEmail); still editable, and can be cleared.
+  const [replyEmail, setReplyEmail] = useState(senderEmail ?? "");
   // Send lifecycle for the in-app send.
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -414,7 +420,9 @@ export function AskForm({
                   className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-accent/10"
                 />
                 <span className="mt-1 block text-[0.7rem] text-faint">
-                  Ako ga unesete, autor može odgovoriti izravno na vašu adresu.
+                  {senderEmail
+                    ? "Vaša adresa s računa — autor će odgovoriti na nju. Možete je promijeniti."
+                    : "Ako ga unesete, autor može odgovoriti izravno na vašu adresu."}
                 </span>
               </label>
             ) : null}

@@ -2,6 +2,7 @@ import { getSession } from "@/lib/session";
 import { getCurrentSchool } from "@/lib/school";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getServerEnv } from "@/lib/env";
+import { getCurrentUserEmail } from "@/lib/user";
 import { emailEnabled, sendEmail } from "@/lib/email";
 
 // node:crypto (session) + outbound fetch require the Node.js runtime.
@@ -65,13 +66,22 @@ export async function POST(req: Request): Promise<Response> {
   const subject = str(payload.subject).slice(0, SUBJECT_MAX);
   const body = str(payload.body).slice(0, BODY_MAX);
   const replyToRaw = str(payload.replyTo).slice(0, REPLYTO_MAX);
-  const replyTo = replyToRaw && EMAIL_RE.test(replyToRaw) ? replyToRaw : undefined;
+  let replyTo = replyToRaw && EMAIL_RE.test(replyToRaw) ? replyToRaw : undefined;
 
   if (!subject || !body) {
     return Response.json({ error: "Predmet i poruka su obavezni." }, { status: 400 });
   }
   if (replyToRaw && !replyTo) {
     return Response.json({ error: "Neispravna e-mail adresa za odgovor." }, { status: 400 });
+  }
+
+  // If the principal didn't type a reply-to, fall back to the e-mail stored on
+  // their account (migration 0016). This is what lets the author reply straight
+  // to the right person. Fail-safe: getCurrentUserEmail() is null when there's
+  // no column/value, in which case we simply send without a reply-to.
+  if (!replyTo) {
+    const stored = await getCurrentUserEmail();
+    if (stored && EMAIL_RE.test(stored)) replyTo = stored;
   }
 
   // Daily per-user cap. Counts today's sends; fails OPEN (a DB hiccup or a
