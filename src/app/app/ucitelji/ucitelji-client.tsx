@@ -6,6 +6,7 @@ import { saveTeachers, updateTeacherZvanje, type TeacherRow } from "./actions";
 import type { GoSnapshot } from "../godisnji-odmori/actions";
 import { PdfPreview, fetchGoPdf, downloadBlob } from "../godisnji-odmori/pdf-preview";
 import { parseStaz, formatStaz } from "@/lib/ucitelji/staz";
+import { VideoHelp } from "@/components/video-help";
 
 interface ParsedStaff {
   rows: TeacherRow[];
@@ -203,14 +204,21 @@ export function UciteljiClient({
                 ? `Spremljeno ${teachers.length} djelatnika.`
                 : "Još nema spremljenog popisa djelatnika."}
             </p>
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              disabled={busy}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
-            >
-              {busy ? "Čitam…" : teachers.length ? "Zamijeni iz e-Matice" : "＋ Uvezi iz e-Matice"}
-            </button>
+            <div className="flex items-center gap-2">
+              <VideoHelp
+                src="/upute/ematica.mp4"
+                poster="/upute/ematica-poster.jpg"
+                title="Uvoz učitelja iz e-Matice"
+              />
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={busy}
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
+              >
+                {busy ? "Čitam…" : teachers.length ? "Zamijeni iz e-Matice" : "＋ Uvezi iz e-Matice"}
+              </button>
+            </div>
             <input
               ref={fileInput}
               type="file"
@@ -321,11 +329,18 @@ export function UciteljiClient({
             </>
           ) : (
             <div className="rounded-xl border border-line bg-surface p-5 text-sm text-ink/80 shadow-[var(--shadow)]">
-              <p className="mb-1 font-medium text-ink">Kako nabaviti popis:</p>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p className="font-medium text-ink">Kako nabaviti popis:</p>
+                <VideoHelp
+                  src="/upute/ematica.mp4"
+                  poster="/upute/ematica-poster.jpg"
+                  title="Uvoz učitelja iz e-Matice"
+                />
+              </div>
               <ol className="ml-5 list-decimal space-y-1">
-                <li>U e-Matici otvorite <b>Djelatnici → Popis</b>.</li>
-                <li>Gore desno odaberite format <b>Excel</b> i preuzmite datoteku.</li>
-                <li>Učitajte je ovdje gumbom „Uvezi iz e-Matice”.</li>
+                <li>U e-Matici otvorite <b>Djelatnici → Lista djelatnika</b>.</li>
+                <li>Gore desno kliknite <b>XLSX</b>, zatim <b>Preuzmi</b>.</li>
+                <li>Spremljenu datoteku učitajte ovdje gumbom „Uvezi iz e-Matice”.</li>
               </ol>
               <p className="mt-2 text-xs text-faint">
                 OIB se ne sprema — koriste se ime, prezime, zvanje i radni staž (za godišnji odmor).
