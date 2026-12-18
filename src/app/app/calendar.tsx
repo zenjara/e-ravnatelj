@@ -275,10 +275,16 @@ export function Calendar({
               className={`${inputCls} min-w-[240px] placeholder:text-faint`}
             />
           </label>
+          <label className="flex items-center gap-2 pb-2 text-xs text-muted">
+            <input type="checkbox" name="neradni" className="h-4 w-4 rounded border-line" />
+            Neradni dan (ne radi se)
+          </label>
           <AddButton />
           <p className="basis-full text-xs text-faint">
             Ovdje škola upisuje svoje dane (Dan škole, Dan grada/općine,
-            nenastavni radni dani…). Sprema se u profil škole.
+            nenastavni radni dani…). Sprema se u profil škole. Označite „Neradni
+            dan” za dane koji se ne rade — oni se u evidenciji radnog vremena
+            automatski označe s „X”.
           </p>
         </form>
       ) : null}

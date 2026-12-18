@@ -20,7 +20,11 @@ type ServerEnvKey =
   // `requireServerEnv`, so a missing value never crashes a request.
   | "RESEND_API_KEY"
   | "RESEND_FROM"
-  | "SUPPORT_EMAIL";
+  | "SUPPORT_EMAIL"
+  // Optional — shared secret protecting the daily reminders cron route. Absent =
+  // the route refuses to run (never an open endpoint). Set it in Vercel so Vercel
+  // Cron sends it as `Authorization: Bearer <value>`.
+  | "CRON_SECRET";
 
 /**
  * Read a required server-side environment variable.

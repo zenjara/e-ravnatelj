@@ -26,6 +26,8 @@ export interface SchoolDate {
   id?: string;
   d: string; // ISO yyyy-mm-dd
   label: string;
+  /** Non-working day (city/school holiday) → auto-"X" on the work-time evidence. */
+  neradni?: boolean;
 }
 
 /** One national-exam sitting (NCVVO). Exam days are regular teaching days. */

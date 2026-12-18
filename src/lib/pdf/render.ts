@@ -107,3 +107,24 @@ export async function renderHtmlToPdf(html: string): Promise<Uint8Array> {
     return page.pdf({ format: "A4", printBackground: true });
   });
 }
+
+/**
+ * Render a self-contained HTML document to an A4 **landscape** PDF with uniform
+ * margins. Orientation is forced via Puppeteer (not CSS @page), so it is
+ * independent of Chrome-version quirks in honouring `@page { size: … landscape }`.
+ */
+export async function renderHtmlToPdfLandscape(
+  html: string,
+  marginMm = 8,
+): Promise<Uint8Array> {
+  const m = `${marginMm}mm`;
+  return withPage(async (page) => {
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    return page.pdf({
+      format: "A4",
+      landscape: true,
+      printBackground: true,
+      margin: { top: m, right: m, bottom: m, left: m },
+    });
+  });
+}
