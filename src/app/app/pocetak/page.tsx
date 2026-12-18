@@ -31,10 +31,10 @@ const STEPS: Step[] = [
   {
     key: "teachers",
     icon: "👥",
-    title: "Uvezite učitelje iz e-Matice",
-    desc: "U e-Matici odaberite Djelatnici → Popis → Izvoz i učitajte datoteku. Spremaju se samo ime i radno mjesto (bez OIB-a). Time otključavate generiranje godišnjih odmora i odluka o zaduženjima.",
+    title: "Uvezite djelatnike iz e-Matice",
+    desc: "U e-Matici odaberite Djelatnici → Lista djelatnika → XLSX → Preuzmi i učitajte datoteku. Spremaju se samo ime i radno mjesto (bez OIB-a). Time otključavate odluke o zaduženjima, godišnje odmore i evidenciju rada.",
     href: "/app/ucitelji",
-    cta: "Uvezi učitelje",
+    cta: "Uvezi djelatnike",
   },
   {
     key: "asked",
@@ -156,7 +156,7 @@ export default async function PocetakPage({
         <div className="mt-7 rounded-xl border border-gold/30 bg-gold-weak/40 p-4 sm:p-5">
           <h3 className="font-serif text-base font-semibold text-ink">Što dalje?</h3>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            Sad kad su učitelji uvezeni, možete generirati:
+            Sad kad su djelatnici uvezeni, možete generirati:
           </p>
           <div className="mt-3 flex flex-wrap gap-2.5">
             <Link
@@ -171,12 +171,18 @@ export default async function PocetakPage({
             >
               📄 Odluke o zaduženjima
             </Link>
+            <Link
+              href="/app/evidencija"
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-bg-tint"
+            >
+              🕑 Evidencija rada
+            </Link>
           </div>
         </div>
       ) : null}
 
       <p className="mt-7 text-xs text-faint">
-        Ovu stranicu uvijek možete ponovno otvoriti preko „Počnite ovdje” u izborniku.
+        Ovu stranicu uvijek možete ponovno otvoriti preko „{status.allDone ? "Upute za početak" : "Počnite ovdje"}” u izborniku.
       </p>
     </main>
   );

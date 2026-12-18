@@ -19,8 +19,9 @@ function LawGroup({
   activeSlug: string | null;
 }) {
   const hasActive = activeSlug != null && laws.some((l) => l.slug === activeSlug);
-  // Collapsed by default; opened when one of its laws is the active page.
-  const [open, setOpen] = useState(hasActive);
+  // Collapsed by default; follows the active law until the user toggles it.
+  const [manual, setManual] = useState<boolean | null>(null);
+  const open = manual ?? hasActive;
 
   if (laws.length === 0) return null;
 
@@ -31,11 +32,11 @@ function LawGroup({
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation(); // don't close the mobile drawer
-          setOpen((v) => !v);
+          setManual(!open);
         }}
         className="mt-1 mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink"
       >
-        <span>{label}</span>
+        <span className="text-left">{label}</span>
         <span className="flex items-center gap-1.5 tracking-normal normal-case">
           <span>{laws.length}</span>
           <span
@@ -71,10 +72,9 @@ function LawGroup({
 }
 
 /**
- * Umbrella "Dokumenti" section: a collapsible top-level header holding the
- * category subgroups (Zakoni / Pravilnici / Kolektivni ugovori / Državni
- * pedagoški standardi). Open by default so the categories are discoverable;
- * each subgroup collapses on its own.
+ * Umbrella "Zakoni i propisi" section: a collapsible header holding the category
+ * subgroups (Zakoni / Pravilnici / Kolektivni ugovori / Državni pedagoški
+ * standardi). Collapsed by default; opens by itself while a law is being read.
  */
 function DocumentsSection({
   groups,
@@ -85,7 +85,8 @@ function DocumentsSection({
   pathname: string;
   activeSlug: string | null;
 }) {
-  const [open, setOpen] = useState(true);
+  const [manual, setManual] = useState<boolean | null>(null);
+  const open = manual ?? activeSlug != null;
   const total = groups.reduce((n, g) => n + g.laws.length, 0);
 
   if (total === 0) return null;
@@ -97,13 +98,13 @@ function DocumentsSection({
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation(); // don't close the mobile drawer
-          setOpen((v) => !v);
+          setManual(!open);
         }}
-        className="mt-6 mb-1 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-[0.9rem] text-ink/75 transition-colors hover:bg-bg-tint hover:text-ink"
+        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-[0.9rem] text-ink/75 transition-colors hover:bg-bg-tint hover:text-ink"
       >
         <span className="flex items-center gap-2.5">
           <span aria-hidden className="text-base leading-none">📚</span>
-          Dokumenti
+          Zakoni i propisi
         </span>
         <span className="flex items-center gap-1.5 text-xs text-faint">
           <span>{total}</span>
@@ -133,6 +134,22 @@ function DocumentsSection({
   );
 }
 
+const cls = (active: boolean) =>
+  `flex items-center gap-2.5 truncate rounded-lg px-3 py-2 text-[0.9rem] transition-colors ${
+    active
+      ? "bg-accent-weak font-medium text-accent"
+      : "text-ink/75 hover:bg-bg-tint hover:text-ink"
+  }`;
+
+/** Small uppercase heading above a group of links. */
+function GroupHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-5 mb-1 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-faint">
+      {children}
+    </p>
+  );
+}
+
 /** Sidebar navigation: primary links + laws grouped by category, active highlight. */
 export function LawNav({
   laws,
@@ -145,13 +162,6 @@ export function LawNav({
 }) {
   const pathname = usePathname();
 
-  const cls = (active: boolean) =>
-    `flex items-center gap-2.5 truncate rounded-lg px-3 py-2 text-[0.9rem] transition-colors ${
-      active
-        ? "bg-accent-weak font-medium text-accent"
-        : "text-ink/75 hover:bg-bg-tint hover:text-ink"
-    }`;
-
   // Split by category. The four known kinds each get their own group; anything
   // with an unexpected kind falls back into Zakoni so nothing ever disappears.
   const pravilnici = laws.filter((l) => l.kind === "pravilnik");
@@ -161,7 +171,7 @@ export function LawNav({
     (l) => !["pravilnik", "kolektivni-ugovor", "pedagoski-standard"].includes(l.kind),
   );
 
-  // Ordered subgroups shown under the "Dokumenti" umbrella (empty ones hide).
+  // Ordered subgroups shown under the "Zakoni i propisi" umbrella (empty ones hide).
   const documentGroups: { label: string; laws: Law[] }[] = [
     { label: "Zakoni", laws: zakoni },
     { label: "Pravilnici", laws: pravilnici },
@@ -175,32 +185,24 @@ export function LawNav({
     ? pathname.slice(prefix.length)
     : null;
 
-  const onPocetak = pathname === "/app/pocetak";
-
   return (
     <nav className="flex flex-col gap-0.5">
-      {/* Highlighted onboarding entry — principals only. Stays visible after
-          completion (subtler) so the checklist can be reopened anytime. */}
-      {!isAdmin && onboarding ? (
+      {/* Highlighted onboarding entry — principals only, until every step is done
+          (then it moves to SidebarFooterNav as "Upute za početak"). */}
+      {!isAdmin && onboarding && !onboarding.allDone ? (
         <Link
           href="/app/pocetak"
           className={`mb-1.5 flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[0.9rem] font-medium transition-colors ${
-            onPocetak
+            pathname === "/app/pocetak"
               ? "border-gold/45 bg-gold-weak text-gold"
-              : onboarding.allDone
-                ? "border-line text-ink/75 hover:bg-bg-tint hover:text-ink"
-                : "border-gold/35 bg-gold-weak/50 text-ink hover:bg-gold-weak"
+              : "border-gold/35 bg-gold-weak/50 text-ink hover:bg-gold-weak"
           }`}
         >
           <span aria-hidden className="text-base leading-none">🚀</span>
           <span className="flex-1 truncate">Počnite ovdje</span>
-          {onboarding.allDone ? (
-            <span aria-hidden className="text-good" title="Sve spremno">✓</span>
-          ) : (
-            <span className="rounded-full bg-gold px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-white">
-              {onboarding.completed}/{onboarding.total}
-            </span>
-          )}
+          <span className="rounded-full bg-gold px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-white">
+            {onboarding.completed}/{onboarding.total}
+          </span>
         </Link>
       ) : null}
 
@@ -214,28 +216,38 @@ export function LawNav({
         Postavi pitanje
       </Link>
 
+      <DocumentsSection
+        groups={documentGroups}
+        pathname={pathname}
+        activeSlug={activeSlug}
+      />
+
       {/* Alati za ravnatelje — skriveni u admin sučelju (otac ih ne koristi). */}
       {!isAdmin ? (
         <>
+          <GroupHeading>Djelatnici</GroupHeading>
           <Link href="/app/ucitelji" className={cls(pathname.startsWith("/app/ucitelji"))}>
             <span aria-hidden className="text-base leading-none">👥</span>
-            Učitelji
+            Popis djelatnika
           </Link>
-
+          <Link href="/app/zaduzenja" className={cls(pathname.startsWith("/app/zaduzenja"))}>
+            <span aria-hidden className="text-base leading-none">📄</span>
+            Odluke o zaduženjima
+          </Link>
           <Link href="/app/godisnji-odmori" className={cls(pathname.startsWith("/app/godisnji-odmori"))}>
             <span aria-hidden className="text-base leading-none">🏖️</span>
             Godišnji odmori
           </Link>
-
-          <Link href="/app/zaduzenja" className={cls(pathname.startsWith("/app/zaduzenja"))}>
-            <span aria-hidden className="text-base leading-none">📄</span>
-            Odluke o zaduženjima
+          <Link href="/app/evidencija" className={cls(pathname.startsWith("/app/evidencija"))}>
+            <span aria-hidden className="text-base leading-none">🕑</span>
+            Evidencija rada
           </Link>
         </>
       ) : null}
 
       {isAdmin ? (
         <>
+          <GroupHeading>Administracija</GroupHeading>
           <Link
             href="/app/admin/promjene"
             className={cls(pathname.startsWith("/app/admin/promjene"))}
@@ -259,12 +271,25 @@ export function LawNav({
           </Link>
         </>
       ) : null}
+    </nav>
+  );
+}
 
-      <DocumentsSection
-        groups={documentGroups}
-        pathname={pathname}
-        activeSlug={activeSlug}
-      />
+/** Rarely used links pinned to the bottom of the sidebar, above "Odjava". */
+export function SidebarFooterNav({ onboardingDone }: { onboardingDone: boolean }) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Postavke i upute" className="mb-2 flex flex-col gap-0.5">
+      {onboardingDone ? (
+        <Link href="/app/pocetak" className={cls(pathname === "/app/pocetak")}>
+          <span aria-hidden className="text-base leading-none">🚀</span>
+          Upute za početak
+        </Link>
+      ) : null}
+      <Link href="/app/postavke" className={cls(pathname.startsWith("/app/postavke"))}>
+        <span aria-hidden className="text-base leading-none">⚙️</span>
+        Postavke
+      </Link>
     </nav>
   );
 }

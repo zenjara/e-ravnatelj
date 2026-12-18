@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LawNav } from "./law-nav";
+import { LawNav, SidebarFooterNav } from "./law-nav";
 import { FeedbackWidget } from "./feedback-widget";
 
 /**
@@ -52,7 +52,14 @@ export function AppShell({
           <LawNav laws={laws} isAdmin={isAdmin} onboarding={onboarding} />
         </div>
 
-        <div className="border-t border-line p-3">{logout}</div>
+        <div className="border-t border-line p-3">
+          {!isAdmin ? (
+            <div onClick={() => setOpen(false)}>
+              <SidebarFooterNav onboardingDone={onboarding?.allDone ?? false} />
+            </div>
+          ) : null}
+          <div>{logout}</div>
+        </div>
       </aside>
 
       {open ? (
@@ -81,7 +88,10 @@ export function AppShell({
         {children}
       </div>
 
-      <FeedbackWidget />
+      {/* Out of the way while the mobile drawer is open (it covered "Odjava"). */}
+      <div className={open ? "hidden md:block" : undefined}>
+        <FeedbackWidget />
+      </div>
     </div>
   );
 }

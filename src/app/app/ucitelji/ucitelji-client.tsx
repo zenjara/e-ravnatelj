@@ -102,10 +102,10 @@ export function UciteljiClient({
   if (!schoolName) {
     return (
       <main className="mx-auto w-full max-w-2xl flex-1 p-5 sm:p-8">
-        <h1 className="font-serif text-[1.9rem] font-semibold tracking-tight text-ink">Učitelji</h1>
+        <h1 className="font-serif text-[1.9rem] font-semibold tracking-tight text-ink">Popis djelatnika</h1>
         <p className="mt-4 rounded-lg bg-warn-weak px-4 py-3 text-sm text-warn-ink">
           Vašem računu još nije dodijeljena škola. Javite se administratoru da poveže vaš račun sa
-          školom, pa ćete moći uvesti popis učitelja.
+          školom, pa ćete moći uvesti popis djelatnika.
         </p>
       </main>
     );
@@ -184,7 +184,7 @@ export function UciteljiClient({
       <div>
         <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-gold">{schoolName}</p>
         <h1 className="font-serif text-[1.9rem] font-semibold leading-tight tracking-tight text-ink">
-          Učitelji
+          Popis djelatnika
         </h1>
       </div>
 

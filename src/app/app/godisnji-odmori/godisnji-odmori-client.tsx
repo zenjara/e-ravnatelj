@@ -151,7 +151,7 @@ export function GodisnjiOdmoriClient({
           <p className="text-muted">
             Najprije uvezite popis iz e-Matice u sekciji{" "}
             <Link href="/app/ucitelji" className="font-medium text-accent underline-offset-2 hover:underline">
-              Učitelji
+              Popis djelatnika
             </Link>
             , pa se ovdje za svakog može izraditi rješenje.
           </p>
